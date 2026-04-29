@@ -27,6 +27,49 @@ Demo data is seeded automatically on startup — see [Seeded Data](#seeded-data)
 
 ---
 
+## Project Structure
+
+```
+src/main/java/com/allwage/clockin/
+├── ClockInApplication.java
+├── DataSeeder.java                    # Seeds demo data on startup (replaces CRUD controllers)
+├── controller/
+│   ├── ApiResponse.java               # Consistent response envelope for all endpoints
+│   ├── ClockController.java           # POST /api/clocks, GET /api/clocks, SSE stream
+│   ├── ClockRequest.java              # Request DTO with eventId (idempotency key)
+│   └── GlobalExceptionHandler.java    # Maps domain exceptions to error responses
+├── model/
+│   ├── ClockEventDocument.java        # Immutable clock event record (audit trail)
+│   ├── EmployeeDocument.java          # Employee with embedded site assignments
+│   ├── SiteDocument.java              # Site with embedded zones and default rules
+│   ├── TeamDocument.java              # Site-scoped team with rule overrides
+│   ├── ZoneDocument.java              # Circular geofence zone embedded in site
+│   └── value/
+│       ├── EffectiveRules.java        # Resolved rules snapshotted into clock event
+│       ├── GeoPoint.java              # Lat/lng coordinate pair
+│       ├── OperatingHours.java        # Days + time window (supports midnight-spanning)
+│       ├── RuleOverrides.java         # Configurable fields at each hierarchy level
+│       └── ValidationDetail.java      # Geofence check result snapshotted into clock event
+├── service/
+│   ├── ClockEventService.java         # Full pipeline: idempotency → validate → persist → notify → publish
+│   ├── GeofenceValidator.java         # Temporal zone filtering + haversine distance
+│   ├── RuleResolver.java              # Site → Team → Employee field-level rule merge
+│   ├── SsePublisher.java              # SSE emitter management for real-time dashboard
+│   ├── WhatsAppClient.java            # Interface (provided by starter kit)
+│   └── WhatsAppClientStub.java        # Stub implementation — logs instead of sending
+└── store/
+    └── DocumentStore.java             # In-memory document store with secondary eventId index
+
+src/test/java/com/allwage/clockin/
+├── controller/
+│   └── ClockControllerTest.java       # Integration tests: valid, invalid, idempotency, 404s
+└── service/
+    ├── GeofenceValidatorTest.java      # Unit tests: zone activation, distance, tolerance, approval
+    └── RuleResolverTest.java           # Unit tests: hierarchy merge, strict mode, midnight windows
+```
+
+---
+
 ## Sample Requests
 
 **Clock in (valid location):**
